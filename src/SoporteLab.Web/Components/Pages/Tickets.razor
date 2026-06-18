@@ -1,0 +1,300 @@
+@page "/tickets"
+@rendermode InteractiveServer
+@using SoporteLab.Web.Services
+@inject TicketApiService ApiService
+
+<h1>Tickets de Soporte</h1>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-info">@mensaje</div>
+}
+
+<div class="card p-3 mb-4">
+    <h4>Crear ticket</h4>
+
+    <input class="form-control mb-2" placeholder="Título" @bind="nuevo.Titulo" />
+    <input class="form-control mb-2" placeholder="Solicitante" @bind="nuevo.Solicitante" />
+    <textarea class="form-control mb-2" placeholder="Descripción" @bind="nuevo.Descripcion"></textarea>
+
+    <select class="form-control mb-2" @bind="nuevo.Categoria">
+        <option>Hardware</option>
+        <option>Software</option>
+        <option>Red</option>
+        <option>Acceso</option>
+        <option>Otro</option>
+    </select>
+
+    <select class="form-control mb-2" @bind="nuevo.Prioridad">
+        <option>Baja</option>
+        <option>Media</option>
+        <option>Alta</option>
+        <option>Crítica</option>
+    </select>
+
+    <button class="btn btn-success" @onclick="CrearTicket">Guardar</button>
+</div>
+
+<div class="card p-3 mb-4">
+    <h4>Filtros</h4>
+
+    <input class="form-control mb-2"
+           placeholder="Buscar por título, solicitante o descripción"
+           @bind="textoFiltro"
+           @bind:event="oninput" />
+
+    <select class="form-control mb-2" @bind="estadoFiltro">
+        <option value="">Todos los estados</option>
+        <option>Abierto</option>
+        <option>En proceso</option>
+        <option>Resuelto</option>
+        <option>Cerrado</option>
+    </select>
+
+    <select class="form-control mb-2" @bind="prioridadFiltro">
+        <option value="">Todas las prioridades</option>
+        <option>Baja</option>
+        <option>Media</option>
+        <option>Alta</option>
+        <option>Crítica</option>
+    </select>
+
+    <button class="btn btn-primary" @onclick="CargarTickets">Actualizar lista</button>
+</div>
+
+@if (ticketsFiltrados.Count == 0)
+{
+    <div class="alert alert-warning">
+        No hay tickets registrados o no hay resultados con el filtro aplicado.
+    </div>
+}
+else
+{
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Título</th>
+                <th>Solicitante</th>
+                <th>Categoría</th>
+                <th>Prioridad</th>
+                <th>Estado</th>
+                <th>Descripción</th>
+                <th>Indicador</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ticket in ticketsFiltrados)
+            {
+                <tr class="@ClaseFila(ticket)">
+                    <td>@ticket.Id</td>
+                    <td>@ticket.Titulo</td>
+                    <td>@ticket.Solicitante</td>
+                    <td>@ticket.Categoria</td>
+
+                    <td>
+                        <select class="form-control" @bind="ticket.Prioridad">
+                            <option>Baja</option>
+                            <option>Media</option>
+                            <option>Alta</option>
+                            <option>Crítica</option>
+                        </select>
+                    </td>
+
+                    <td>
+                        <select class="form-control" @bind="ticket.Estado">
+                            <option>Abierto</option>
+                            <option>En proceso</option>
+                            <option>Resuelto</option>
+                            <option>Cerrado</option>
+                        </select>
+                    </td>
+
+                    <td>
+                        <input class="form-control" @bind="ticket.Descripcion" />
+                    </td>
+
+                    <td>
+                        @if (ticket.Prioridad == "Crítica")
+                        {
+                            <span class="badge bg-danger">Crítico</span>
+                        }
+                        else if (ticket.Estado == "Abierto" || ticket.Estado == "En proceso")
+                        {
+                            <span class="badge bg-warning text-dark">Abierto</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Cerrado/Resuelto</span>
+                        }
+                    </td>
+
+                    <td>
+                        <button class="btn btn-warning btn-sm mb-1"
+                                @onclick="() => ActualizarTicket(ticket)">
+                            Guardar
+                        </button>
+
+                        <button class="btn btn-secondary btn-sm mb-1"
+                                @onclick="() => CerrarTicket(ticket)">
+                            Cerrar
+                        </button>
+
+                        <button class="btn btn-danger btn-sm"
+                                @onclick="() => EliminarTicket(ticket.Id)">
+                            Eliminar
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<TicketDto> tickets = new();
+    private string mensaje = "";
+
+    private string textoFiltro = "";
+    private string estadoFiltro = "";
+    private string prioridadFiltro = "";
+
+    private readonly string[] prioridadesPermitidas = ["Baja", "Media", "Alta", "Crítica"];
+    private readonly string[] estadosPermitidos = ["Abierto", "En proceso", "Resuelto", "Cerrado"];
+
+    private TicketDto nuevo = new()
+    {
+        Categoria = "Hardware",
+        Prioridad = "Media",
+        Estado = "Abierto"
+    };
+
+    private List<TicketDto> ticketsFiltrados =>
+        tickets.Where(t =>
+            (string.IsNullOrWhiteSpace(textoFiltro)
+                || t.Titulo.Contains(textoFiltro, StringComparison.OrdinalIgnoreCase)
+                || t.Solicitante.Contains(textoFiltro, StringComparison.OrdinalIgnoreCase)
+                || t.Descripcion.Contains(textoFiltro, StringComparison.OrdinalIgnoreCase))
+            &&
+            (string.IsNullOrWhiteSpace(estadoFiltro) || t.Estado == estadoFiltro)
+            &&
+            (string.IsNullOrWhiteSpace(prioridadFiltro) || t.Prioridad == prioridadFiltro)
+        ).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarTickets();
+    }
+
+    private async Task CargarTickets()
+    {
+        try
+        {
+            tickets = await ApiService.ObtenerTodosAsync();
+            mensaje = "";
+        }
+        catch
+        {
+            mensaje = "Error: no se pudo conectar con la API o la respuesta no es válida.";
+        }
+    }
+
+    private async Task CrearTicket()
+    {
+        if (string.IsNullOrWhiteSpace(nuevo.Titulo))
+        {
+            mensaje = "El título no puede estar vacío.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(nuevo.Solicitante))
+        {
+            mensaje = "El solicitante no puede estar vacío.";
+            return;
+        }
+
+        if (!prioridadesPermitidas.Contains(nuevo.Prioridad))
+        {
+            mensaje = "Prioridad inválida.";
+            return;
+        }
+
+        if (!estadosPermitidos.Contains(nuevo.Estado))
+        {
+            mensaje = "Estado inválido.";
+            return;
+        }
+
+        var exito = await ApiService.CrearAsync(nuevo);
+
+        if (exito)
+        {
+            mensaje = "Ticket creado correctamente.";
+
+            nuevo = new TicketDto
+            {
+                Categoria = "Hardware",
+                Prioridad = "Media",
+                Estado = "Abierto"
+            };
+
+            await CargarTickets();
+        }
+        else
+        {
+            mensaje = "Error al crear el ticket. Revise los datos enviados.";
+        }
+    }
+
+    private async Task ActualizarTicket(TicketDto ticket)
+    {
+        if (!prioridadesPermitidas.Contains(ticket.Prioridad))
+        {
+            mensaje = "Prioridad inválida.";
+            return;
+        }
+
+        if (!estadosPermitidos.Contains(ticket.Estado))
+        {
+            mensaje = "Estado inválido.";
+            return;
+        }
+
+        var exito = await ApiService.ActualizarAsync(ticket.Id, ticket);
+
+        mensaje = exito
+            ? "Ticket actualizado correctamente."
+            : "Error al actualizar el ticket.";
+
+        await CargarTickets();
+    }
+
+    private async Task CerrarTicket(TicketDto ticket)
+    {
+        ticket.Estado = "Cerrado";
+        await ActualizarTicket(ticket);
+    }
+
+    private async Task EliminarTicket(int id)
+    {
+        var exito = await ApiService.EliminarAsync(id);
+
+        mensaje = exito
+            ? "Ticket eliminado correctamente."
+            : "Error al eliminar el ticket. Puede que no exista.";
+
+        await CargarTickets();
+    }
+
+    private string ClaseFila(TicketDto ticket)
+    {
+        if (ticket.Prioridad == "Crítica")
+            return "table-danger";
+
+        if (ticket.Estado == "Abierto" || ticket.Estado == "En proceso")
+            return "table-warning";
+
+        return "";
+    }
+}

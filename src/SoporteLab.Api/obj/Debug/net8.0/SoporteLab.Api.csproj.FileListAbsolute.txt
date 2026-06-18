@@ -1,0 +1,8 @@
+C:\Examen2Juan\src\SoporteLab.Api\obj\Debug\net8.0\SoporteLab.Api.csproj.AssemblyReference.cache
+C:\Examen2Juan\src\SoporteLab.Api\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Examen2Juan\src\SoporteLab.Api\obj\Debug\net8.0\SoporteLab.Api.GeneratedMSBuildEditorConfig.editorconfig
+C:\Examen2Juan\src\SoporteLab.Api\obj\Debug\net8.0\SoporteLab.Api.AssemblyInfoInputs.cache
+C:\Examen2Juan\src\SoporteLab.Api\obj\Debug\net8.0\SoporteLab.Api.AssemblyInfo.cs
+C:\Examen2Juan\src\SoporteLab.Api\obj\Debug\net8.0\SoporteLab.Api.csproj.CoreCompileInputs.cache
+C:\Examen2Juan\src\SoporteLab.Api\obj\Debug\net8.0\SoporteLab.Api.MvcApplicationPartsAssemblyInfo.cs
+C:\Examen2Juan\src\SoporteLab.Api\obj\Debug\net8.0\SoporteLab.Api.MvcApplicationPartsAssemblyInfo.cache

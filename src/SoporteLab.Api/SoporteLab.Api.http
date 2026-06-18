@@ -1,0 +1,6 @@
+@SoporteLab.Api_HostAddress = http://localhost:5098
+
+GET {{SoporteLab.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
